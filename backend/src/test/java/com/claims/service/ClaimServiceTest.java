@@ -1,7 +1,9 @@
 package com.claims.service;
 
+import com.claims.client.AiServiceClient;
 import com.claims.dto.CreateClaimRequest;
 import com.claims.entity.Claim;
+import com.claims.repository.ApprovalRepository;
 import com.claims.repository.ClaimRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

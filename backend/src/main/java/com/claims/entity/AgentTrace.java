@@ -6,8 +6,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.JdbcType;
-import org.hibernate.type.JsonBinaryType;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -32,11 +32,11 @@ public class AgentTrace {
     private String agentName;
 
     @Column(name = "input_payload", columnDefinition = "jsonb")
-    @JdbcType(JsonBinaryType.class)
+    @JdbcTypeCode(SqlTypes.JSON)
     private Map<String, Object> inputPayload;
 
     @Column(name = "output_payload", columnDefinition = "jsonb")
-    @JdbcType(JsonBinaryType.class)
+    @JdbcTypeCode(SqlTypes.JSON)
     private Map<String, Object> outputPayload;
 
     @Column(name = "duration_ms")

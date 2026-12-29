@@ -1,5 +1,6 @@
 package com.claims.controller;
 
+import com.claims.client.AiServiceClient;
 import com.claims.dto.AgentRunRequest;
 import com.claims.dto.AgentRunResponse;
 import com.claims.service.ClaimService;
@@ -16,6 +17,7 @@ import java.util.UUID;
 public class AgentRunController {
 
     private final ClaimService claimService;
+    private final AiServiceClient aiServiceClient;
 
     @PostMapping
     public ResponseEntity<AgentRunResponse> startAgentRun(@RequestBody AgentRunRequest request) {
@@ -25,13 +27,13 @@ public class AgentRunController {
 
     @GetMapping("/{runId}/status")
     public ResponseEntity<Map<String, Object>> getStatus(@PathVariable UUID runId) {
-        // In a full implementation, this would query a run store.
-        // For now, delegate to the AI service via ClaimService or a dedicated service.
-        return ResponseEntity.ok(Map.of("runId", runId, "status", "COMPLETED"));
+        Map<String, Object> status = aiServiceClient.getAgentRunStatus(runId);
+        return ResponseEntity.ok(status);
     }
 
     @GetMapping("/{runId}/result")
     public ResponseEntity<Map<String, Object>> getResult(@PathVariable UUID runId) {
-        return ResponseEntity.ok(Map.of("runId", runId, "result", "pending-integration"));
+        Map<String, Object> result = aiServiceClient.getAgentRunResult(runId);
+        return ResponseEntity.ok(result);
     }
 }

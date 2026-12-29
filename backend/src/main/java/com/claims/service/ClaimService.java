@@ -51,7 +51,7 @@ public class ClaimService {
         Claim claim = claimRepository.findById(claimId)
                 .orElseThrow(() -> new IllegalArgumentException("Claim not found: " + claimId));
 
-        if (!"INTAKE".equals(claim.getStatus()) && !"PENDING_REVIEW".equals(claim.getStatus())) {
+        if (!"INTAKE".equals(claim.getStatus()) && !"PENDING_REVIEW".equals(claim.getStatus()) && !"PROCESSING".equals(claim.getStatus())) {
             throw new IllegalStateException("Claim is not in a state that allows agent run: " + claim.getStatus());
         }
 
