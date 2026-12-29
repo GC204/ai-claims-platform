@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Link, useNavigate } from 'react-router-dom'
 import Dashboard from './pages/Dashboard'
 import ClaimDetail from './pages/ClaimDetail'
 import NewClaim from './pages/NewClaim'
@@ -13,8 +13,8 @@ function App() {
               <span className="text-yellow-400">⚖️</span> AI Claims Platform
             </div>
             <div className="flex gap-4">
-              <a href="/dashboard" className="hover:underline">Dashboard</a>
-              <a href="/new-claim" className="bg-blue-700 px-3 py-1.5 rounded hover:bg-blue-600">New Claim</a>
+              <Link to="/dashboard" className="hover:underline">Dashboard</Link>
+              <Link to="/new-claim" className="bg-blue-700 px-3 py-1.5 rounded hover:bg-blue-600">New Claim</Link>
             </div>
           </div>
         </nav>
