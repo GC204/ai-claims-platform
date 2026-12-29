@@ -16,3 +16,4 @@ export const triggerAgentRun = (claimId) => api.post(`/claims/${claimId}/agent-r
 export const recordApproval = (data) => api.post('/approvals', data)
 export const getAgentStatus = (runId) => api.get(`/agent-runs/${runId}/status`)
 export const getAgentResult = (runId) => api.get(`/agent-runs/${runId}/result`)
+export const getAgentTraces = (claimId) => api.get(`/claims/${claimId}/agent-traces`)

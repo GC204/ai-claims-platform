@@ -1,18 +1,19 @@
 import { useState, useEffect } from 'react'
 import { useParams } from 'react-router-dom'
-import { getClaim, triggerAgentRun, recordApproval, getAgentResult } from '../api'
+import { getClaim, triggerAgentRun, recordApproval, getAgentResult, getAgentTraces } from '../api'
 import { FileText, ShieldCheck, AlertTriangle, Edit3, Loader2 } from 'lucide-react'
 
 export default function ClaimDetail() {
   const { claimId } = useParams()
   const [claim, setClaim] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [agentResult, setAgentResult] = useState(null)
+  const [agentTraces, setAgentTraces] = useState([])
   const [agentLoading, setAgentLoading] = useState(false)
   const [decision, setDecision] = useState('')
 
   useEffect(() => {
     loadClaim()
+    loadTraces()
   }, [claimId])
 
   async function loadClaim() {
@@ -27,6 +28,15 @@ export default function ClaimDetail() {
     }
   }
 
+  async function loadTraces() {
+    try {
+      const res = await getAgentTraces(claimId)
+      setAgentTraces(res.data || [])
+    } catch (e) {
+      console.error(e)
+    }
+  }
+
   async function handleRunAgents() {
     setAgentLoading(true)
     try {
@@ -35,10 +45,10 @@ export default function ClaimDetail() {
       const interval = setInterval(async () => {
         try {
           const res = await getAgentResult(claimId)
-          setAgentResult(res.data)
           clearInterval(interval)
           setAgentLoading(false)
           loadClaim()
+          loadTraces()
         } catch (e) {
           // Still running
         }
@@ -112,13 +122,15 @@ export default function ClaimDetail() {
           <h3 className="font-semibold mb-2 flex items-center gap-2">
             <ShieldCheck className="w-4 h-4" /> AI Agent Actions
           </h3>
-          <button
-            onClick={handleRunAgents}
-            disabled={agentLoading || claim.status !== 'INTAKE'}
-            className="w-full btn-primary mb-4"
-          >
-            {agentLoading ? 'Running Agents...' : 'Start Multi-Agent Review'}
-          </button>
+          {claim.status === 'INTAKE' && (
+            <button
+              onClick={handleRunAgents}
+              disabled={agentLoading}
+              className="w-full btn-primary mb-4"
+            >
+              {agentLoading ? 'Running Agents...' : 'Start Multi-Agent Review'}
+            </button>
+          )}
           {claim.status === 'PENDING_REVIEW' && (
             <div className="space-y-3">
               <label className="text-sm font-medium">Adjuster Notes</label>
@@ -134,6 +146,16 @@ export default function ClaimDetail() {
               </div>
             </div>
           )}
+          {claim.status === 'APPROVED' && (
+            <div className="bg-green-50 border border-green-200 rounded p-3 text-sm text-green-800">
+              Claim has been APPROVED
+            </div>
+          )}
+          {claim.status === 'REJECTED' && (
+            <div className="bg-red-50 border border-red-200 rounded p-3 text-sm text-red-800">
+              Claim has been REJECTED
+            </div>
+          )}
         </div>
 
         <div className="card">
@@ -145,26 +167,32 @@ export default function ClaimDetail() {
         </div>
       </div>
 
-      {agentResult && (
+      {agentTraces.length > 0 && (
         <div className="card">
-          <h3 className="font-semibold mb-4">Agent Results</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-gray-50 rounded p-4">
-              <h4 className="font-medium mb-2">Extracted</h4>
-              <pre className="text-xs overflow-x-auto">{JSON.stringify(agentResult.extracted, null, 2)}</pre>
-            </div>
-            <div className="bg-gray-50 rounded p-4">
-              <h4 className="font-medium mb-2">Coverage</h4>
-              <pre className="text-xs overflow-x-auto">{JSON.stringify(agentResult.coverage, null, 2)}</pre>
-            </div>
-            <div className="bg-gray-50 rounded p-4">
-              <h4 className="font-medium mb-2">Fraud</h4>
-              <pre className="text-xs overflow-x-auto">{JSON.stringify(agentResult.fraud, null, 2)}</pre>
-            </div>
-            <div className="bg-gray-50 rounded p-4">
-              <h4 className="font-medium mb-2">Draft Letter</h4>
-              <pre className="text-xs overflow-x-auto">{JSON.stringify(agentResult.draft, null, 2)}</pre>
-            </div>
+          <h3 className="font-semibold mb-4 flex items-center gap-2">
+            <FileText className="w-4 h-4" /> Agent Trace & Results
+          </h3>
+          <div className="space-y-4">
+            {agentTraces.map(trace => (
+              <div key={trace.id} className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                <div className="flex justify-between items-start mb-2">
+                  <span className="font-medium text-gray-900 capitalize">{trace.agentName}</span>
+                  {trace.durationMs && (
+                    <span className="text-xs text-gray-500">{trace.durationMs}ms</span>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-xs font-semibold text-gray-600 mb-1">Input</p>
+                    <pre className="text-xs overflow-x-auto bg-white p-2 rounded border border-gray-100">{JSON.stringify(trace.inputPayload, null, 2)}</pre>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-gray-600 mb-1">Output</p>
+                    <pre className="text-xs overflow-x-auto bg-white p-2 rounded border border-gray-100">{JSON.stringify(trace.outputPayload, null, 2)}</pre>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}

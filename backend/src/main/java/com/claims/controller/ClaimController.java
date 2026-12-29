@@ -2,8 +2,10 @@ package com.claims.controller;
 
 import com.claims.dto.AgentRunResponse;
 import com.claims.dto.ApprovalRequest;
+import com.claims.dto.AgentTraceDTO;
 import com.claims.dto.ClaimDTO;
 import com.claims.dto.CreateClaimRequest;
+import com.claims.service.AgentTraceService;
 import com.claims.service.ClaimService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -11,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -19,6 +22,7 @@ import java.util.UUID;
 public class ClaimController {
 
     private final ClaimService claimService;
+    private final AgentTraceService agentTraceService;
 
     @GetMapping
     public ResponseEntity<java.util.List<ClaimDTO>> listClaims(
@@ -53,5 +57,11 @@ public class ClaimController {
     public ResponseEntity<Void> recordApproval(@Valid @RequestBody ApprovalRequest request) {
         claimService.recordApproval(request);
         return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @GetMapping("/{claimId}/agent-traces")
+    public ResponseEntity<List<AgentTraceDTO>> getAgentTraces(@PathVariable UUID claimId) {
+        List<AgentTraceDTO> traces = agentTraceService.getTracesForClaim(claimId);
+        return ResponseEntity.ok(traces);
     }
 }

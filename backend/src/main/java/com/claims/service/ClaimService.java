@@ -29,6 +29,7 @@ public class ClaimService {
     private final ClaimMapper claimMapper;
     private final AiServiceClient aiServiceClient;
     private final ApprovalRepository approvalRepository;
+    private final AgentTraceService agentTraceService;
 
     public ClaimDTO createClaim(CreateClaimRequest request) {
         if (claimRepository.existsByClaimNumber(request.getClaimNumber())) {
@@ -75,11 +76,26 @@ public class ClaimService {
                 .collect(Collectors.toList());
     }
 
-    public void completeAgentRun(UUID claimId, java.util.Map<String, Object> result) {
+    public void completeAgentRun(UUID claimId, java.util.Map<String, Object> callback) {
         Claim claim = claimRepository.findById(claimId)
                 .orElseThrow(() -> new IllegalArgumentException("Claim not found: " + claimId));
         claim.setStatus("PENDING_REVIEW");
         claimRepository.save(claim);
+
+        // Save agent traces from callback
+        @SuppressWarnings("unchecked")
+        java.util.List<java.util.Map<String, Object>> trace =
+                (java.util.List<java.util.Map<String, Object>>) callback.getOrDefault("trace", java.util.List.of());
+        for (java.util.Map<String, Object> entry : trace) {
+            String agentName = String.valueOf(entry.getOrDefault("agent", "unknown"));
+            java.util.Map<String, Object> input = (java.util.Map<String, Object>) entry.getOrDefault("input", java.util.Map.of());
+            java.util.Map<String, Object> output = (java.util.Map<String, Object>) entry.getOrDefault("output", java.util.Map.of());
+            Integer durationMs = entry.containsKey("duration_ms")
+                    ? Integer.valueOf(entry.get("duration_ms").toString())
+                    : null;
+            agentTraceService.saveTrace(claimId, agentName, input, output, durationMs);
+        }
+
         log.info("Agent run completed for claim {}, status set to PENDING_REVIEW", claimId);
     }
 
