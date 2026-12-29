@@ -67,7 +67,7 @@ docker compose up --build
 ## 📊 Tech Stack
 
 - **Backend:** Java 17, Spring Boot 3, Spring Data JPA, PostgreSQL, Redis, OpenAPI 3
-- **AI:** Python 3.11, FastAPI, LangGraph, Ollama (llama3.1), ChromaDB, Pydantic
+- **AI:** Python 3.11, FastAPI, LangGraph, Ollama (llama3.2 / gemma4e2b), ChromaDB, Pydantic
 - **Frontend:** React 18, Vite, Tailwind CSS, Axios
 - **DevOps:** Docker, Docker Compose, GitHub Actions CI/CD
 
