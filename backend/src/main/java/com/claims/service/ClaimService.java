@@ -82,10 +82,13 @@ public class ClaimService {
         claim.setStatus("PENDING_REVIEW");
         claimRepository.save(claim);
 
-        // Save agent traces from callback
+        // Save agent traces from callback (trace is nested inside result)
+        @SuppressWarnings("unchecked")
+        java.util.Map<String, Object> result =
+                (java.util.Map<String, Object>) callback.getOrDefault("result", java.util.Map.of());
         @SuppressWarnings("unchecked")
         java.util.List<java.util.Map<String, Object>> trace =
-                (java.util.List<java.util.Map<String, Object>>) callback.getOrDefault("trace", java.util.List.of());
+                (java.util.List<java.util.Map<String, Object>>) result.getOrDefault("trace", java.util.List.of());
         for (java.util.Map<String, Object> entry : trace) {
             String agentName = String.valueOf(entry.getOrDefault("agent", "unknown"));
             java.util.Map<String, Object> input = (java.util.Map<String, Object>) entry.getOrDefault("input", java.util.Map.of());
