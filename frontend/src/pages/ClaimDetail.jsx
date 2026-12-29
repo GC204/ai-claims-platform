@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, useParams, Link } from 'react-router-dom'
 import { getClaim, triggerAgentRun, recordApproval, getAgentResult, getAgentTraces } from '../api'
 import { FileText, ShieldCheck, AlertTriangle, Edit3, Loader2, CheckCircle, XCircle, User, Calendar, CreditCard, DollarSign, FileText as FileTextIcon, Mail } from 'lucide-react'
 
