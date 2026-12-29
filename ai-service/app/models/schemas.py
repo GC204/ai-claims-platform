@@ -4,6 +4,12 @@ from typing import Dict, Any, Optional, List
 
 class AgentRunRequest(BaseModel):
     claimId: str = Field(..., description="UUID of the claim to process")
+    claimantName: Optional[str] = None
+    lossType: Optional[str] = None
+    lossDate: Optional[str] = None
+    claimedAmount: Optional[float] = None
+    policyNumber: Optional[str] = None
+    documentUrl: Optional[str] = None
 
 
 class AgentRunResponse(BaseModel):

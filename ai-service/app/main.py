@@ -53,7 +53,7 @@ async def start_agent_run(request: AgentRunRequest):
     }
 
     # Run workflow asynchronously in background
-    asyncio.create_task(_execute_workflow(run_id, claim_id))
+    asyncio.create_task(_execute_workflow(run_id, request))
 
     return AgentRunResponse(runId=run_id, status="STARTED")
 
@@ -81,22 +81,22 @@ async def get_run_result(run_id: str):
     return AgentRunResult(**run["result"])
 
 
-async def _execute_workflow(run_id: str, claim_id: str):
+async def _execute_workflow(run_id: str, request: AgentRunRequest):
     """Background task that runs the LangGraph workflow."""
     try:
-        result = await run_claims_workflow(claim_id)
+        result = await run_claims_workflow(request)
         run_store[run_id]["status"] = "COMPLETED"
         run_store[run_id]["step"] = "complete"
         run_store[run_id]["progress"] = 100
         run_store[run_id]["result"] = result.model_dump()
-        logger.info("Agent run %s completed for claim %s", run_id, claim_id)
+        logger.info("Agent run %s completed for claim %s", run_id, request.claimId)
 
         # Callback to Java backend to update claim status to PENDING_REVIEW
         try:
             async with httpx.AsyncClient(timeout=30.0) as client:
                 await client.post(
                     f"{BACKEND_URL}/api/agent-runs/{run_id}/callback",
-                    json={"claimId": claim_id, "result": result.model_dump()},
+                    json={"claimId": request.claimId, "result": result.model_dump()},
                 )
                 logger.info("Callback sent to backend for run %s", run_id)
         except Exception as cb_exc:

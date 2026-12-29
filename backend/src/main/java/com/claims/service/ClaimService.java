@@ -1,5 +1,6 @@
 package com.claims.service;
 
+import com.claims.dto.AgentRunRequest;
 import com.claims.dto.AgentRunResponse;
 import com.claims.dto.ApprovalRequest;
 import com.claims.dto.ClaimDTO;
@@ -59,7 +60,17 @@ public class ClaimService {
         claim.setStatus("PROCESSING");
         claimRepository.save(claim);
 
-        AgentRunResponse response = aiServiceClient.startAgentRun(claimId);
+        AgentRunRequest request = AgentRunRequest.builder()
+                .claimId(claimId)
+                .claimantName(claim.getClaimantName())
+                .lossType(claim.getLossType())
+                .lossDate(claim.getLossDate())
+                .claimedAmount(claim.getClaimedAmount())
+                .policyNumber(claim.getPolicyNumber())
+                .documentUrl(claim.getDocumentUrl())
+                .build();
+
+        AgentRunResponse response = aiServiceClient.startAgentRun(request);
         log.info("Triggered agent run {} for claim {}", response.getRunId(), claimId);
         return response;
     }

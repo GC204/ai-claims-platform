@@ -7,12 +7,12 @@ from app.agents.coverage import CoverageAgent
 from app.agents.fraud import FraudAgent
 from app.agents.draft import DraftAgent
 from app.services.ollama_client import OllamaClient
-from app.models.schemas import AgentRunResult
+from app.models.schemas import AgentRunRequest, AgentRunResult
 
 logger = logging.getLogger(__name__)
 
 
-async def run_claims_workflow(claim_id: str) -> AgentRunResult:
+async def run_claims_workflow(request: AgentRunRequest) -> AgentRunResult:
     """
     Execute the multi-agent claims workflow using LangGraph-style orchestration.
     Falls back to a simple sequential pipeline if LangGraph is unavailable.
@@ -24,8 +24,19 @@ async def run_claims_workflow(claim_id: str) -> AgentRunResult:
     fraud_agent = FraudAgent(ollama)
     draft_agent = DraftAgent(ollama)
 
+    claim_id = request.claimId
     trace = []
-    document_text = f"Synthetic document text for claim {claim_id}"  # Replace with actual PDF parsing
+
+    # Build document text from actual claim data
+    document_text = f"""
+    Claim Number: {request.claimId}
+    Claimant Name: {request.claimantName or 'Not provided'}
+    Loss Type: {request.lossType or 'Not provided'}
+    Loss Date: {request.lossDate or 'Not provided'}
+    Claimed Amount: ${request.claimedAmount if request.claimedAmount is not None else 'Not provided'}
+    Policy Number: {request.policyNumber or 'Not provided'}
+    Document URL: {request.documentUrl or 'Not provided'}
+    """
 
     # Step 1: Extractor
     result = await extractor.run(document_text)

@@ -23,10 +23,9 @@ public class AiServiceClient {
         this.aiServiceUrl = properties.getUrl();
     }
 
-    public AgentRunResponse startAgentRun(UUID claimId) {
+    public AgentRunResponse startAgentRun(AgentRunRequest request) {
         String url = aiServiceUrl + "/ai/run";
-        AgentRunRequest request = AgentRunRequest.builder().claimId(claimId).build();
-        log.info("Calling AI service to start agent run for claim: {}", claimId);
+        log.info("Calling AI service to start agent run for claim: {}", request.getClaimId());
         return restTemplate.postForObject(url, request, AgentRunResponse.class);
     }
 
