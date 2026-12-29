@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { listClaims } from '../api'
 import { Clock, DollarSign, FileText, User, AlertCircle } from 'lucide-react'
 
 export default function Dashboard() {
+  const navigate = useNavigate()
   const [claims, setClaims] = useState([])
   const [loading, setLoading] = useState(true)
 
@@ -80,7 +82,7 @@ export default function Dashboard() {
                 </td>
                 <td className="p-4">
                   <button
-                    onClick={() => {}}
+                    onClick={() => navigate(`/claim/${claim.id}`)}
                     className="btn-primary text-xs px-3 py-1.5"
                   >
                     View
