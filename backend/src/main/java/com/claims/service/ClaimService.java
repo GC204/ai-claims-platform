@@ -75,6 +75,14 @@ public class ClaimService {
                 .collect(Collectors.toList());
     }
 
+    public void completeAgentRun(UUID claimId, java.util.Map<String, Object> result) {
+        Claim claim = claimRepository.findById(claimId)
+                .orElseThrow(() -> new IllegalArgumentException("Claim not found: " + claimId));
+        claim.setStatus("PENDING_REVIEW");
+        claimRepository.save(claim);
+        log.info("Agent run completed for claim {}, status set to PENDING_REVIEW", claimId);
+    }
+
     public void recordApproval(ApprovalRequest request) {
         Claim claim = claimRepository.findById(request.getClaimId())
                 .orElseThrow(() -> new IllegalArgumentException("Claim not found: " + request.getClaimId()));

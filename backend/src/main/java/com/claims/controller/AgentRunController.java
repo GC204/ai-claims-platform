@@ -36,4 +36,16 @@ public class AgentRunController {
         Map<String, Object> result = aiServiceClient.getAgentRunResult(runId);
         return ResponseEntity.ok(result);
     }
+
+    @PostMapping("/{runId}/callback")
+    public ResponseEntity<Void> agentRunCallback(@PathVariable UUID runId,
+                                                 @RequestBody Map<String, Object> callback) {
+        Object claimIdObj = callback.get("claimId");
+        if (claimIdObj == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        UUID claimId = UUID.fromString(claimIdObj.toString());
+        claimService.completeAgentRun(claimId, callback);
+        return ResponseEntity.ok().build();
+    }
 }

@@ -6,6 +6,9 @@ import uuid
 import time
 import logging
 import asyncio
+import os
+
+import httpx
 
 from app.graph.workflow import run_claims_workflow
 from app.models.schemas import AgentRunRequest, AgentRunResponse, AgentRunResult
@@ -25,6 +28,8 @@ app.add_middleware(
 
 # In-memory run store (replace with Redis/PostgreSQL in production)
 run_store: Dict[str, Dict[str, Any]] = {}
+
+BACKEND_URL = os.getenv("BACKEND_URL", "http://backend:8080")
 
 
 @app.get("/health")
@@ -85,6 +90,17 @@ async def _execute_workflow(run_id: str, claim_id: str):
         run_store[run_id]["progress"] = 100
         run_store[run_id]["result"] = result.model_dump()
         logger.info("Agent run %s completed for claim %s", run_id, claim_id)
+
+        # Callback to Java backend to update claim status to PENDING_REVIEW
+        try:
+            async with httpx.AsyncClient(timeout=30.0) as client:
+                await client.post(
+                    f"{BACKEND_URL}/api/agent-runs/{run_id}/callback",
+                    json={"claimId": claim_id, "result": result.model_dump()},
+                )
+                logger.info("Callback sent to backend for run %s", run_id)
+        except Exception as cb_exc:
+            logger.warning("Callback to backend failed for run %s: %s", run_id, str(cb_exc))
     except Exception as e:
         logger.exception("Agent run %s failed: %s", run_id, str(e))
         run_store[run_id]["status"] = "FAILED"
