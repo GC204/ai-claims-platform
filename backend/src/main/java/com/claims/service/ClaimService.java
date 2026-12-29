@@ -1,0 +1,99 @@
+package com.claims.service;
+
+import com.claims.dto.AgentRunResponse;
+import com.claims.dto.ApprovalRequest;
+import com.claims.dto.ClaimDTO;
+import com.claims.dto.CreateClaimRequest;
+import com.claims.entity.Approval;
+import com.claims.entity.Claim;
+import com.claims.mapper.ClaimMapper;
+import com.claims.repository.ApprovalRepository;
+import com.claims.repository.ClaimRepository;
+import com.claims.client.AiServiceClient;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class ClaimService {
+
+    private final ClaimRepository claimRepository;
+    private final ClaimMapper claimMapper;
+    private final AiServiceClient aiServiceClient;
+    private final ApprovalRepository approvalRepository;
+
+    public ClaimDTO createClaim(CreateClaimRequest request) {
+        if (claimRepository.existsByClaimNumber(request.getClaimNumber())) {
+            throw new IllegalArgumentException("Claim number already exists: " + request.getClaimNumber());
+        }
+        Claim claim = claimMapper.toEntity(request);
+        claim.setStatus("INTAKE");
+        Claim saved = claimRepository.save(claim);
+        log.info("Created claim: {}", saved.getClaimNumber());
+        return claimMapper.toDto(saved);
+    }
+
+    public ClaimDTO getClaim(UUID claimId) {
+        Claim claim = claimRepository.findById(claimId)
+                .orElseThrow(() -> new IllegalArgumentException("Claim not found: " + claimId));
+        return claimMapper.toDto(claim);
+    }
+
+    public AgentRunResponse triggerAgentRun(UUID claimId) {
+        Claim claim = claimRepository.findById(claimId)
+                .orElseThrow(() -> new IllegalArgumentException("Claim not found: " + claimId));
+
+        if (!"INTAKE".equals(claim.getStatus()) && !"PENDING_REVIEW".equals(claim.getStatus())) {
+            throw new IllegalStateException("Claim is not in a state that allows agent run: " + claim.getStatus());
+        }
+
+        claim.setStatus("PROCESSING");
+        claimRepository.save(claim);
+
+        AgentRunResponse response = aiServiceClient.startAgentRun(claimId);
+        log.info("Triggered agent run {} for claim {}", response.getRunId(), claimId);
+        return response;
+    }
+
+    public List<ClaimDTO> listAll() {
+        return claimRepository.findAll().stream()
+                .map(claimMapper::toDto)
+                .collect(Collectors.toList());
+    }
+
+    public List<ClaimDTO> listByStatus(String status) {
+        return claimRepository.findByStatus(status).stream()
+                .map(claimMapper::toDto)
+                .collect(Collectors.toList());
+    }
+
+    public void recordApproval(ApprovalRequest request) {
+        Claim claim = claimRepository.findById(request.getClaimId())
+                .orElseThrow(() -> new IllegalArgumentException("Claim not found: " + request.getClaimId()));
+
+        if (approvalRepository.existsByClaimId(request.getClaimId())) {
+            throw new IllegalStateException("Approval already exists for claim: " + request.getClaimId());
+        }
+
+        Approval approval = Approval.builder()
+                .claimId(request.getClaimId())
+                .adjusterId(request.getAdjusterId())
+                .decision(request.getDecision())
+                .notes(request.getNotes())
+                .build();
+        approvalRepository.save(approval);
+
+        claim.setStatus("APPROVED".equalsIgnoreCase(request.getDecision()) ? "APPROVED" : "REJECTED");
+        claimRepository.save(claim);
+
+        log.info("Recorded {} decision for claim {}", request.getDecision(), request.getClaimId());
+    }
+}

@@ -1,0 +1,48 @@
+# Java / Maven
+*.class
+*.jar
+*.war
+*.ear
+*.zip
+*.tar.gz
+target/
+.mvn/
+.mvn/wrapper/maven-wrapper.jar
+!/.mvn/wrapper/maven-wrapper.properties
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+.venv/
+.env
+*.pickle
+.pytest_cache/
+
+# Node / Frontend
+node_modules/
+dist/
+build/
+*.local
+.vite/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+.docker/
+
+# Logs
+*.log

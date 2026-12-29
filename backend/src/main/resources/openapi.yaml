@@ -1,0 +1,287 @@
+openapi: 3.0.3
+info:
+  title: AI Claims Intelligence Platform API
+  version: 1.0.0
+  description: Enterprise claims processing with multi-agent Gen AI workflow
+servers:
+  - url: http://localhost:8080
+    description: Local development
+tags:
+  - name: claims
+    description: Claim lifecycle operations
+  - name: agent-runs
+    description: Multi-agent AI orchestration
+  - name: approvals
+    description: Human-in-the-loop approvals
+
+paths:
+  /api/claims:
+    get:
+      tags: [claims]
+      summary: List all claims
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClaimDTO'
+    post:
+      tags: [claims]
+      summary: Create a new claim
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateClaimRequest'
+      responses:
+        '201':
+          description: Claim created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimDTO'
+
+  /api/claims/{claimId}:
+    get:
+      tags: [claims]
+      summary: Get claim by ID
+      parameters:
+        - in: path
+          name: claimId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimDTO'
+
+  /api/claims/{claimId}/documents:
+    post:
+      tags: [claims]
+      summary: Upload claim document
+      parameters:
+        - in: path
+          name: claimId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Document uploaded
+
+  /api/agent-runs:
+    post:
+      tags: [agent-runs]
+      summary: Start multi-agent AI run for a claim
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentRunRequest'
+      responses:
+        '202':
+          description: Agent run started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentRunResponse'
+
+  /api/agent-runs/{runId}/status:
+    get:
+      tags: [agent-runs]
+      summary: Get agent run status
+      parameters:
+        - in: path
+          name: runId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentRunStatus'
+
+  /api/agent-runs/{runId}/result:
+    get:
+      tags: [agent-runs]
+      summary: Get agent run result
+      parameters:
+        - in: path
+          name: runId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentRunResult'
+
+  /api/approvals:
+    post:
+      tags: [approvals]
+      summary: Submit human approval decision
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalRequest'
+      responses:
+        '201':
+          description: Approval recorded
+
+components:
+  schemas:
+    ClaimDTO:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        claim_number:
+          type: string
+        claimant_name:
+          type: string
+        loss_type:
+          type: string
+        loss_date:
+          type: string
+          format: date
+        claimed_amount:
+          type: number
+          format: double
+        policy_number:
+          type: string
+        document_url:
+          type: string
+        status:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    CreateClaimRequest:
+      type: object
+      required:
+        - claim_number
+        - claimant_name
+        - loss_type
+        - loss_date
+        - claimed_amount
+        - policy_number
+      properties:
+        claim_number:
+          type: string
+        claimant_name:
+          type: string
+        loss_type:
+          type: string
+        loss_date:
+          type: string
+          format: date
+        claimed_amount:
+          type: number
+          format: double
+        policy_number:
+          type: string
+
+    AgentRunRequest:
+      type: object
+      required:
+        - claimId
+      properties:
+        claimId:
+          type: string
+          format: uuid
+
+    AgentRunResponse:
+      type: object
+      properties:
+        runId:
+          type: string
+          format: uuid
+        status:
+          type: string
+
+    AgentRunStatus:
+      type: object
+      properties:
+        runId:
+          type: string
+          format: uuid
+        status:
+          type: string
+        step:
+          type: string
+        progress:
+          type: integer
+
+    AgentRunResult:
+      type: object
+      properties:
+        runId:
+          type: string
+          format: uuid
+        extracted:
+          type: object
+        coverage:
+          type: object
+        fraud:
+          type: object
+        draft:
+          type: object
+        trace:
+          type: array
+          items:
+            type: object
+
+    ApprovalRequest:
+      type: object
+      required:
+        - claimId
+        - decision
+      properties:
+        claimId:
+          type: string
+          format: uuid
+        decision:
+          type: string
+          enum: [APPROVED, REJECTED]
+        adjusterId:
+          type: string
+          format: uuid
+        notes:
+          type: string
